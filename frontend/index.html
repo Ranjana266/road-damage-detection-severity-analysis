@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Road Damage Detection & Relative Severity Analysis</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header>
+    <div class="container header-content">
+      <div class="logo-area">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <path d="M5 19L9.2 5M15 19l3.8-14M12 5v14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div>
+          <div class="logo-title">Road Damage Detection & Severity Analysis</div>
+          <div class="logo-subtitle">Deterministic Digital Image Processing (DIP) Pipeline | Pure OpenCV & NumPy | No Deep Learning</div>
+        </div>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab-btn active" data-tab="tab-photo">📷 Photo Analysis</button>
+        <button class="nav-tab-btn" data-tab="tab-video">🎥 Video Analysis</button>
+        <button class="nav-tab-btn" data-tab="tab-live">📹 Live Real-Time Feed</button>
+        <button class="nav-tab-btn" data-tab="tab-methodology">🔬 Methodology & Formulas</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="container">
+
+    <!-- Mandatory Scientific Disclaimer Banner -->
+    <div class="disclaimer-banner">
+      <span style="font-size: 1.2rem;">⚠️</span>
+      <div>
+        <strong>MANDATORY SCIENTIFIC DISCLAIMER:</strong>
+        Results are unverified candidate regions and estimated relative severity from classical image processing.
+        They may include false positives (shadows, patches, stains) or miss real damage.
+        Depth and real-world size cannot be measured reliably without calibration. Manual inspection is required.
+      </div>
+    </div>
+
+    <!-- Parameter & Configuration Toolbar -->
+    <div class="control-bar">
+      <div class="control-group">
+        <label class="control-label" for="select-target-width">Target Width:</label>
+        <select id="select-target-width">
+          <option value="600">600 px (Fast)</option>
+          <option value="800" selected>800 px (Standard)</option>
+          <option value="1024">1024 px (High Res)</option>
+          <option value="1280">1280 px (Ultra)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label" for="select-sensitivity">Sensitivity:</label>
+        <select id="select-sensitivity">
+          <option value="Balanced" selected>Balanced (Standard)</option>
+          <option value="High Sensitivity">High Sensitivity (Subtle Cracks)</option>
+          <option value="Conservative (Fewer False Positives)">Conservative (Fewer False Positives)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label" for="select-frame-skip">Frame Skip (Video):</label>
+        <select id="select-frame-skip">
+          <option value="1">1 (Every frame - Thorough)</option>
+          <option value="2" selected>2 (Alternate frames - ~2x faster)</option>
+          <option value="3">3 (1 in 3 frames - Fast)</option>
+          <option value="5">5 (1 in 5 frames - Ultra fast)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <input type="checkbox" id="chk-enable-scale">
+        <label for="chk-enable-scale" style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); cursor: pointer;">
+          Real Scale (cm/px):
+        </label>
+        <input type="number" id="input-scale-val" value="0.10" step="0.01" min="0.001" max="10.0" style="width: 75px;" disabled>
+      </div>
+
+      <div class="sample-btns">
+        <span class="control-label" style="align-self: center;">Built-in Media:</span>
+        <button class="btn-sample" data-sample="pothole" data-original-label="Sample Pothole">Sample Pothole</button>
+        <button class="btn-sample" data-sample="crack" data-original-label="Sample Crack">Sample Crack</button>
+        <button class="btn-sample" data-sample="combined" data-original-label="Sample Combined">Sample Combined</button>
+        <button class="btn-sample" data-sample="video" data-original-label="Sample Video">Sample Video</button>
+      </div>
+    </div>
+
+    <!-- MAIN BODY TABS -->
+    <main>
+
+      <!-- ================================================================== -->
+      <!-- TAB 1: PHOTO ANALYSIS -->
+      <!-- ================================================================== -->
+      <section id="tab-photo" class="tab-content active">
+        <!-- Quick How-To Cards -->
+        <div class="onboarding-grid">
+          <div class="step-card">
+            <div class="step-number">1</div>
+            <div>
+              <div class="step-title">Select Road Image</div>
+              <div class="step-desc">Upload a roadway photo or click a built-in sample button above.</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-number">2</div>
+            <div>
+              <div class="step-title">Run DIP Pipeline</div>
+              <div class="step-desc">Classical filters segment candidate cavities & fracture lines.</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-number">3</div>
+            <div>
+              <div class="step-title">Inspect & Export</div>
+              <div class="step-desc">Compare before/after, check measurements, and download TXT/CSV/JSON reports.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropzone" id="photo-dropzone">
+          <div class="dropzone-icon">📷</div>
+          <div class="dropzone-text">Click to upload or drag & drop a road photograph</div>
+          <div class="dropzone-subtext">Supported formats: JPG, JPEG, PNG (Up to 25 MB)</div>
+          <input type="file" id="photo-file-input" accept=".jpg,.jpeg,.png" style="display: none;">
+          <div id="photo-file-name" style="margin-top: 10px; font-weight: 600; color: #60a5fa;"></div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 24px;">
+          <button class="btn-primary" id="btn-analyze-photo" disabled>
+            🚀 Analyze Road Photograph
+          </button>
+        </div>
+
+        <!-- Photo Results Container (Initially Hidden) -->
+        <div id="photo-results-section" style="display: none;">
+          <!-- Summary Metrics Cards -->
+          <div class="metrics-row">
+            <div class="metric-card">
+              <div class="metric-label">Total Candidates</div>
+              <div class="metric-val" id="p-metric-total">0</div>
+              <div class="metric-sub">DIP segmented regions</div>
+            </div>
+            <div class="metric-card pothole">
+              <div class="metric-label">Candidate Potholes</div>
+              <div class="metric-val" id="p-metric-potholes">0</div>
+              <div class="metric-sub">High solidity depressions</div>
+            </div>
+            <div class="metric-card crack">
+              <div class="metric-label">Candidate Cracks</div>
+              <div class="metric-val" id="p-metric-cracks">0</div>
+              <div class="metric-sub">Elongated fracture ridges</div>
+            </div>
+            <div class="metric-card rsdi">
+              <div class="metric-label">Damage Index (RSDI) <span class="tooltip-trigger" data-tooltip="Road Surface Damage Index (0-100) combining surface area and severity">?</span></div>
+              <div class="metric-val" id="p-metric-rsdi">0.0</div>
+              <div class="metric-sub" id="p-metric-status">Good</div>
+            </div>
+          </div>
+
+          <!-- Interactive View Switcher -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: #fff;">🖼️ Visual Inspection</h3>
+            <div class="filter-chips">
+              <button class="filter-chip active" id="btn-view-sidebyside">Side-by-Side View</button>
+              <button class="filter-chip" id="btn-view-slider">Interactive Split Slider</button>
+            </div>
+          </div>
+
+          <!-- 1. Side-by-Side Visual Comparison -->
+          <div class="comparison-grid" id="photo-view-sidebyside">
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">Original Road Image (Resized)</span>
+              </div>
+              <div class="image-preview-container">
+                <img id="photo-orig-preview" src="" alt="Original Image">
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">Annotated Candidate Damage & Severity Badges</span>
+              </div>
+              <div class="image-preview-container">
+                <img id="photo-annotated-preview" src="" alt="Annotated Image">
+              </div>
+              <div class="legend-bar">
+                <div class="legend-item"><div class="legend-color" style="background: #f97316;"></div> Pothole</div>
+                <div class="legend-item"><div class="legend-color" style="background: #06b6d4;"></div> Crack</div>
+                <div class="legend-item"><div class="legend-color" style="background: #10b981;"></div> Low (&lt;35)</div>
+                <div class="legend-item"><div class="legend-color" style="background: #f59e0b;"></div> Mod (35-64)</div>
+                <div class="legend-item"><div class="legend-color" style="background: #ef4444;"></div> High (&ge;65)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Interactive Split Comparison Slider (Initially Hidden) -->
+          <div id="photo-view-slider" style="display: none; margin-bottom: 24px;">
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">↔️ Interactive Split Comparison (Drag bar left / right to reveal damage)</span>
+              </div>
+              <div class="slider-wrapper" id="comparison-slider-wrapper">
+                <img id="slider-img-annotated" class="slider-img" src="" alt="Annotated Detections">
+                <div class="slider-img-overlay" id="slider-overlay">
+                  <img id="slider-img-original" src="" alt="Original Image">
+                </div>
+                <div class="slider-handle" id="slider-handle">↔</div>
+                <div class="slider-label left">Original Pavement</div>
+                <div class="slider-label right">DIP Candidate Detections</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Region by Region Measurements Table -->
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header" style="flex-wrap: wrap; gap: 10px;">
+              <span class="panel-title">📋 Candidate Region Measurements & Relative Severity</span>
+              <div class="filter-chips" style="margin: 0;">
+                <button class="filter-chip active" data-filter="all">All</button>
+                <button class="filter-chip" data-filter="pothole">Potholes Only</button>
+                <button class="filter-chip" data-filter="crack">Cracks Only</button>
+                <button class="filter-chip" data-filter="high">High Severity Only</button>
+              </div>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Candidate Type</th>
+                    <th>Area <span class="tooltip-trigger" data-tooltip="Total defect area in pixels">?</span></th>
+                    <th>Solidity <span class="tooltip-trigger" data-tooltip="Area / Convex Hull Area (Potholes have high solidity)">?</span></th>
+                    <th>Circularity <span class="tooltip-trigger" data-tooltip="4 * π * Area / Perimeter² (1.0 = circle)">?</span></th>
+                    <th>Contrast <span class="tooltip-trigger" data-tooltip="Mean luminance difference vs surrounding road">?</span></th>
+                    <th>Severity Score <span class="tooltip-trigger" data-tooltip="Mathematical score (0-100) from real physical measurements">?</span></th>
+                    <th>Confidence</th>
+                    <th>Approx Real Size <span class="tooltip-trigger" data-tooltip="Approximate real size based on user scale">?</span></th>
+                  </tr>
+                </thead>
+                <tbody id="photo-candidates-tbody">
+                  <!-- Injected via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Intermediate DIP Pipeline Stages -->
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header">
+              <span class="panel-title">🔬 Diagnostic Digital Image Processing Pipeline Stages</span>
+            </div>
+            <div class="stages-grid" id="photo-stages-grid">
+              <!-- Injected via JavaScript -->
+            </div>
+          </div>
+
+          <!-- Report Downloads -->
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header">
+              <span class="panel-title">📥 Export Technical Inspection Reports</span>
+            </div>
+            <div class="downloads-bar">
+              <button class="btn-secondary" id="p-btn-download-txt">📄 Download Technical Report (TXT)</button>
+              <button class="btn-secondary" id="p-btn-download-csv">📊 Download Measurements (CSV)</button>
+              <button class="btn-secondary" id="p-btn-download-json">💾 Download Structured Data (JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================================================================== -->
+      <!-- TAB 2: VIDEO ANALYSIS -->
+      <!-- ================================================================== -->
+      <section id="tab-video" class="tab-content">
+        <div class="dropzone" id="video-dropzone">
+          <div class="dropzone-icon">🎥</div>
+          <div class="dropzone-text">Click to upload or drag & drop a roadway video clip</div>
+          <div class="dropzone-subtext">Supported formats: MP4, AVI, MOV (Up to 150 MB)</div>
+          <input type="file" id="video-file-input" accept=".mp4,.avi,.mov" style="display: none;">
+          <div id="video-file-name" style="margin-top: 10px; font-weight: 600; color: #60a5fa;"></div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 24px;">
+          <button class="btn-primary" id="btn-analyze-video" disabled>
+            🚀 Analyze Video Stream
+          </button>
+        </div>
+
+        <!-- Video Results Container (Initially Hidden) -->
+        <div id="video-results-section" style="display: none;">
+          <!-- Video Metrics -->
+          <div class="metrics-row">
+            <div class="metric-card">
+              <div class="metric-label">Analyzed Frames</div>
+              <div class="metric-val" id="v-metric-frames">0 / 0</div>
+              <div class="metric-sub">Sampled video frames</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Raw Detections</div>
+              <div class="metric-val" id="v-metric-raw">0</div>
+              <div class="metric-sub">Sum across all frames</div>
+            </div>
+            <div class="metric-card pothole">
+              <div class="metric-label">Unique Tracked Defects</div>
+              <div class="metric-val" id="v-metric-unique">0</div>
+              <div class="metric-sub">Deduplicated multi-frame tracks</div>
+            </div>
+            <div class="metric-card rsdi">
+              <div class="metric-label">Video Damage Index</div>
+              <div class="metric-val" id="v-metric-rsdi">0.0</div>
+              <div class="metric-sub" id="v-metric-status">Good</div>
+            </div>
+          </div>
+
+          <!-- Video Player and Deduplication Card -->
+          <div class="comparison-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">🎬 Processed Video Output</span>
+                <a id="btn-download-video-file" class="btn-secondary" style="padding: 4px 12px; font-size: 0.76rem;" download>
+                  📥 Download Video (.mp4)
+                </a>
+              </div>
+              <div class="image-preview-container">
+                <video id="video-output-player" controls style="max-height: 480px; width: 100%;"></video>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">📈 Frame-by-Frame Detection Timeline</span>
+              </div>
+              <div style="background: #131b2e; border-radius: var(--radius-sm); padding: 12px; display: flex; flex-direction: column; align-items: center;">
+                <canvas id="timeline-canvas" width="580" height="260" style="width: 100%; height: auto; max-height: 260px;"></canvas>
+                <div class="legend-bar" style="margin-top: 10px;">
+                  <div class="legend-item"><div class="legend-color" style="background: #f97316;"></div> Potholes / Frame</div>
+                  <div class="legend-item"><div class="legend-color" style="background: #06b6d4;"></div> Cracks / Frame</div>
+                </div>
+              </div>
+              <div style="margin-top: 16px; font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
+                💡 <strong>Deduplication Logic:</strong> Candidates are tracked across consecutive frames using Euclidean centroid proximity (&le;65px) and bounding box IoU (&ge;0.15). The median severity score across each track's active lifetime is reported to eliminate momentary flicker.
+              </div>
+            </div>
+          </div>
+
+          <!-- Unique Tracks Table -->
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header">
+              <span class="panel-title">🎯 Unique Tracked Candidates (Deduplicated Lifetime Metrics)</span>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Track ID</th>
+                    <th>Candidate Type</th>
+                    <th>Frames Observed</th>
+                    <th>Median Severity</th>
+                    <th>Max Severity</th>
+                    <th>Severity Level</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody id="video-tracks-tbody">
+                  <!-- Injected via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Video Reports Downloads -->
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header">
+              <span class="panel-title">📥 Export Video Technical Inspection Reports</span>
+            </div>
+            <div class="downloads-bar">
+              <button class="btn-secondary" id="v-btn-download-txt">📄 Download Video Report (TXT)</button>
+              <button class="btn-secondary" id="v-btn-download-csv">📊 Download Video Tracks (CSV)</button>
+              <button class="btn-secondary" id="v-btn-download-json">💾 Download Video Data (JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================================================================== -->
+      <!-- TAB 2.5: LIVE REAL-TIME CAMERA INSPECTION -->
+      <!-- ================================================================== -->
+      <section id="tab-live" class="tab-content">
+        <!-- Control Actions Bar -->
+        <div class="control-bar" style="margin-bottom: 20px;">
+          <div class="control-group">
+            <label class="control-label">Live Camera Controls:</label>
+            <button class="btn-primary" id="btn-start-live" style="padding: 8px 18px; font-size: 0.88rem;">
+              ▶️ Start Live Camera
+            </button>
+            <button class="btn-secondary" id="btn-simulate-live" style="padding: 8px 18px; font-size: 0.88rem;">
+              🔄 Simulate Live Feed (Demo Clip)
+            </button>
+            <button class="btn-secondary" id="btn-stop-live" style="padding: 8px 18px; font-size: 0.88rem;" disabled>
+              ⏹️ Stop & Generate Report
+            </button>
+            <button class="btn-secondary" id="btn-snapshot-live" style="padding: 8px 18px; font-size: 0.88rem;" disabled>
+              📸 Snapshot
+            </button>
+          </div>
+
+          <div class="control-group">
+            <span id="live-status-pill" class="badge-tag" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3);">
+              ● Camera Inactive
+            </span>
+            <span id="live-fps-pill" class="badge-tag" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); display: none;">
+              FPS: 0.0
+            </span>
+          </div>
+        </div>
+
+        <!-- Real-Time Metrics HUD -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-label">Processed Frames</div>
+            <div class="metric-val" id="live-metric-frames">0</div>
+            <div class="metric-sub">Real-time DIP frames</div>
+          </div>
+          <div class="metric-card pothole">
+            <div class="metric-label">In-Frame Potholes</div>
+            <div class="metric-val" id="live-metric-potholes">0</div>
+            <div class="metric-sub">Active dark cavities</div>
+          </div>
+          <div class="metric-card crack">
+            <div class="metric-label">In-Frame Cracks</div>
+            <div class="metric-val" id="live-metric-cracks">0</div>
+            <div class="metric-sub">Active fracture ridges</div>
+          </div>
+          <div class="metric-card rsdi">
+            <div class="metric-label">Live Surface Index (RSDI)</div>
+            <div class="metric-val" id="live-metric-rsdi">0.0</div>
+            <div class="metric-sub" id="live-metric-status">Good</div>
+          </div>
+        </div>
+
+        <!-- Video Display & Side Telemetry -->
+        <div class="comparison-grid">
+          <!-- Live Feed Display -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">📹 Real-Time Processed Feed (Contour Overlays & Track IDs)</span>
+            </div>
+            <div class="image-preview-container" style="position: relative;">
+              <!-- Hidden source camera elements -->
+              <video id="live-video-source" autoplay playsinline muted style="display: none;"></video>
+              <canvas id="live-capture-canvas" style="display: none;"></canvas>
+
+              <!-- Display image receiving processed annotated frames -->
+              <img id="live-annotated-display" alt="Live Processed Stream" style="display: none; width: 100%; height: auto; max-height: 520px; object-fit: contain;">
+
+              <div id="live-placeholder" style="color: var(--text-muted); text-align: center; padding: 40px 20px;">
+                <div style="font-size: 3rem; margin-bottom: 12px;">📷</div>
+                <div style="font-size: 1.1rem; font-weight: 600; color: #fff; margin-bottom: 6px;">Live Camera Is Currently Idle</div>
+                <div style="font-size: 0.85rem; max-width: 440px; margin: 0 auto;">
+                  Click <strong>"▶️ Start Live Camera"</strong> to begin real-time road inspection using your webcam or connected roadway video sensor.
+                </div>
+              </div>
+            </div>
+            <div class="legend-bar">
+              <div class="legend-item"><div class="legend-color" style="background: #f97316;"></div> Candidate Pothole</div>
+              <div class="legend-item"><div class="legend-color" style="background: #06b6d4;"></div> Candidate Crack</div>
+              <div class="legend-item"><div class="legend-color" style="background: #10b981;"></div> Low</div>
+              <div class="legend-item"><div class="legend-color" style="background: #f59e0b;"></div> Mod</div>
+              <div class="legend-item"><div class="legend-color" style="background: #ef4444;"></div> High</div>
+            </div>
+          </div>
+
+          <!-- Active Tracks in Current Field of View -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">🎯 Active Detections & Tracking Telemetry</span>
+            </div>
+            <div class="table-container" style="max-height: 380px; overflow-y: auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Track</th>
+                    <th>Type</th>
+                    <th>Score</th>
+                    <th>Level</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody id="live-active-cands-tbody">
+                  <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Waiting for camera stream...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top: 12px; font-size: 0.8rem; color: var(--text-muted);">
+              💡 <strong>Real-Time Tracking:</strong> Features are tracked persistently across camera motion. Deduplication prevents multiple alerts for the same defect.
+            </div>
+          </div>
+        </div>
+
+        <!-- Post-Inspection Live Session Report Card (Appears after stopping) -->
+        <div id="live-report-card" class="panel-card" style="display: none; margin-top: 24px; border-color: #3b82f6;">
+          <div class="panel-header">
+            <span class="panel-title" style="color: #60a5fa;">📄 Live Inspection Session Completed - Downloadable Reports</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0;">
+            <div>
+              <div style="font-size: 1rem; font-weight: 700; color: #fff;" id="live-session-summary-title">Session Summary</div>
+              <div style="font-size: 0.84rem; color: var(--text-muted);" id="live-session-summary-desc">Finalized metrics and deduplicated defect counts ready.</div>
+            </div>
+            <div class="downloads-bar" style="margin: 0;">
+              <button class="btn-secondary" id="btn-live-download-txt">📄 Download Live Report (TXT)</button>
+              <button class="btn-secondary" id="btn-live-download-csv">📊 Download Defects (CSV)</button>
+              <button class="btn-secondary" id="btn-live-download-json">💾 Download Session (JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 3: METHODOLOGY & FORMULAS -->
+      <!-- ================================================================== -->
+      <section id="tab-methodology" class="tab-content">
+        <div class="panel-card" style="line-height: 1.7; font-size: 0.92rem;">
+          <h2 style="font-size: 1.3rem; margin-bottom: 12px; color: #fff;">🔬 Deterministic Digital Image Processing Pipeline</h2>
+          <p style="color: var(--text-muted); margin-bottom: 20px;">
+            This system is engineered strictly using foundational Computer Vision principles without neural networks or pre-trained models.
+            Every calculation is deterministic, transparent, and auditable.
+          </p>
+
+          <h3 style="font-size: 1.05rem; color: #60a5fa; margin: 16px 0 8px;">1. Image Processing Stages</h3>
+          <ul style="margin-left: 20px; color: var(--text-main); margin-bottom: 20px;">
+            <li><strong>Bilateral Filtering:</strong> Smooths high-frequency asphalt aggregate noise while preserving sharp crack boundary gradients.</li>
+            <li><strong>CLAHE Equalization:</strong> Contrast Limited Adaptive Histogram Equalization standardizes luminance under overcast or shaded conditions.</li>
+            <li><strong>Canny Edge Detection:</strong> Identifies intensity gradient discontinuities through multi-stage hysteresis linking.</li>
+            <li><strong>Adaptive Gaussian Thresholding:</strong> Segments localized dark depressions relative to local pavement context.</li>
+            <li><strong>Morphological Operations:</strong> Opening eliminates isolated gravel grain; closing bridges small interior reflections.</li>
+          </ul>
+
+          <h3 style="font-size: 1.05rem; color: #60a5fa; margin: 16px 0 8px;">2. Candidate Classification Criteria</h3>
+          <div style="background: var(--bg-card); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 20px;">
+            <p><strong>Candidate Pothole:</strong> Solidity &ge; 0.58, Circularity &ge; 0.18, 0.30 &le; Aspect Ratio &le; 3.20, and positive dark contrast against the immediate surrounding pavement ring.</p>
+            <p style="margin-top: 8px;"><strong>Candidate Crack:</strong> Solidity &le; 0.62, Circularity &le; 0.28, Elongation &ge; 2.0, with a tortuous medial axis skeleton length &ge; 30px.</p>
+          </div>
+
+          <h3 style="font-size: 1.05rem; color: #60a5fa; margin: 16px 0 8px;">3. Severity Scoring Formulas (0 to 100)</h3>
+          <p><strong>Candidate Pothole Severity:</strong></p>
+          <code style="display: block; background: #000; padding: 12px; border-radius: var(--radius-sm); margin: 8px 0 16px; color: #f59e0b;">
+            Score = (0.35 &times; Relative_Area_Score) + (0.25 &times; Contrast_Score) + (0.20 &times; Internal_Edge_Density_Score) + (0.20 &times; Irregularity_Score)
+          </code>
+          <p><strong>Candidate Crack Severity:</strong></p>
+          <code style="display: block; background: #000; padding: 12px; border-radius: var(--radius-sm); margin: 8px 0 16px; color: #22d3ee;">
+            Score = (0.35 &times; Skeleton_Length_Score) + (0.25 &times; Distance_Transform_Width_Score) + (0.20 &times; Density_Score) + (0.20 &times; Branching_Spread_Score)
+          </code>
+          <p><strong>Road Surface Damage Index (RSDI):</strong></p>
+          <code style="display: block; background: #000; padding: 12px; border-radius: var(--radius-sm); margin: 8px 0 16px; color: #a78bfa;">
+            RSDI = 0.50 &times; min(100, Damage_Area_% &times; 4.0) + 0.50 &times; Mean_Candidate_Severity
+          </code>
+
+          <h3 style="font-size: 1.05rem; color: #60a5fa; margin: 16px 0 8px;">4. Limitations & Honesty Transparency</h3>
+          <p style="color: var(--text-muted);">
+            Classical 2D computer vision segments contrast anomalies. It cannot distinguish true potholes from benign shadows, oil stains, pavement patches, or manhole covers.
+            Furthermore, 3D cavity depth cannot be measured from a single monocular 2D image without 3D depth sensors or stereo cameras.
+            All detections represent <em>unverified candidates</em>, and all severity ratings are <em>estimated relative indicators</em>.
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      Road Damage Detection & Relative Severity Analysis | Digital Image Processing (OpenCV & NumPy)
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

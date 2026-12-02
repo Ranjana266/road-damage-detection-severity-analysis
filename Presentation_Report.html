@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Road Damage Detection — Project Report</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17243a;
+      --muted: #5b6b82;
+      --blue: #2459c4;
+      --line: #dce4ef;
+      --pale: #f3f6fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 56px;
+      color: var(--ink);
+      background: white;
+      font: 14px/1.58 "Segoe UI", Arial, sans-serif;
+    }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 10px 0 16px; font-size: 38px; letter-spacing: -1px; }
+    h2 { margin: 0 0 16px; font-size: 23px; }
+    h3 { margin: 19px 0 7px; font-size: 15px; }
+    p { margin: 8px 0; }
+    ul, ol { padding-left: 21px; }
+    li { margin: 4px 0; }
+    .cover {
+      min-height: 880px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-top: 8px solid var(--blue);
+    }
+    .eyebrow {
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .subtitle { max-width: 660px; color: var(--muted); font-size: 18px; }
+    .cover-rule { width: 90px; height: 4px; margin: 28px 0; background: var(--blue); }
+    .cover-meta { margin-top: 38px; color: var(--muted); font-size: 13px; }
+    .section { page-break-before: always; padding-top: 18px; }
+    .section-tag { margin-bottom: 8px; color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    .lead { color: var(--muted); font-size: 16px; }
+    .callout {
+      margin: 17px 0;
+      border-left: 4px solid var(--blue);
+      background: var(--pale);
+      padding: 13px 16px;
+    }
+    .warning { border-left-color: #db8d19; background: #fff8e9; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+    .card { border: 1px solid var(--line); border-radius: 8px; padding: 13px 15px; }
+    .card h3 { margin-top: 0; }
+    table { width: 100%; margin: 14px 0; border-collapse: collapse; }
+    th, td { padding: 9px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--pale); }
+    code, .formula {
+      display: block;
+      border-radius: 6px;
+      background: #edf2fa;
+      padding: 12px 14px;
+      color: #1d3e78;
+      font: 13px/1.6 Consolas, monospace;
+    }
+    .flow { font-weight: 700; color: var(--blue); }
+    .small { color: var(--muted); font-size: 12px; }
+    .footer { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 11px; }
+    @media print {
+      @page { size: A4; margin: 17mm 17mm 18mm; }
+      body { max-width: none; padding: 0; font-size: 11px; }
+      h1 { font-size: 34px; }
+      h2 { font-size: 21px; }
+      .cover { min-height: 255mm; }
+      .section { break-before: page; page-break-before: always; }
+      .card, table, .callout { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="eyebrow">Project report · Presentation edition</div>
+    <h1>Road Damage Detection &amp; Relative Severity Analysis</h1>
+    <p class="subtitle">A web-based inspection support system using deterministic Digital Image Processing to identify candidate potholes and cracks in road images and video.</p>
+    <div class="cover-rule"></div>
+    <p><strong>Core approach:</strong> OpenCV + NumPy image processing<br>
+      <strong>Interface:</strong> HTML, CSS and JavaScript<br>
+      <strong>Backend:</strong> Python and FastAPI</p>
+    <p class="cover-meta">Project overview, workflow, features, evaluation considerations and presentation guide</p>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">01 · Executive summary</div>
+    <h2>Project at a glance</h2>
+    <p class="lead">The project analyses road imagery and reports suspicious surface regions as candidate potholes or cracks. It combines image preprocessing, contour geometry, relative severity calculations, video tracking and report export in one web application.</p>
+    <div class="grid">
+      <div class="card"><h3>Purpose</h3><p>Support road-condition screening and make image-based inspection faster and more consistent.</p></div>
+      <div class="card"><h3>Processing</h3><p>Classical, deterministic computer vision. No deep-learning model, pretrained weights or external inference API.</p></div>
+      <div class="card"><h3>Inputs</h3><p>JPG/JPEG/PNG photographs, MP4/AVI/MOV clips, and a live or simulated camera feed.</p></div>
+      <div class="card"><h3>Outputs</h3><p>Annotated media, candidate measurements, severity estimates, an RSDI summary and TXT/CSV/JSON reports.</p></div>
+    </div>
+    <div class="callout warning"><strong>Important:</strong> Output regions are unverified candidates. False positives and missed damage are possible; manual inspection is required.</div>
+    <h3>Project objectives</h3>
+    <ul>
+      <li>Identify candidate potholes and cracks from road imagery.</li>
+      <li>Estimate relative severity using measurable image properties.</li>
+      <li>Reduce repeated counts in videos by tracking regions across frames.</li>
+      <li>Provide a browser-based workflow for review and technical reporting.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">02 · Architecture</div>
+    <h2>How the system is organised</h2>
+    <p class="flow">Browser UI → FastAPI endpoints → Validation → DIP processing → Results and reports</p>
+    <table>
+      <thead><tr><th>Layer / module</th><th>Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend</td><td>Uploads, settings, sample media, results views, charts, live controls and report downloads.</td></tr>
+        <tr><td>FastAPI backend</td><td>Exposes API routes for health, photo/video analysis, live sessions, media and reports.</td></tr>
+        <tr><td>Validators</td><td>Check input files and decode supported image/video formats safely.</td></tr>
+        <tr><td>Preprocessing &amp; detection</td><td>Apply filters, generate masks and edges, extract contours and classify candidate geometry.</td></tr>
+        <tr><td>Severity &amp; tracker</td><td>Calculate relative scores and associate detections over time in video.</td></tr>
+        <tr><td>Reports &amp; visualisation</td><td>Annotate output, draw timelines and prepare TXT, CSV and JSON data.</td></tr>
+      </tbody>
+    </table>
+    <h3>Key project files</h3>
+    <ul>
+      <li><code>backend/main.py</code> — web server and API routes</li>
+      <li><code>modules/preprocessing.py</code>, <code>detection.py</code>, <code>severity.py</code> — core image analysis</li>
+      <li><code>modules/image_processor.py</code>, <code>video_processor.py</code> — end-to-end media workflows</li>
+      <li><code>modules/tracker.py</code>, <code>report.py</code> — video deduplication and report generation</li>
+      <li><code>frontend/index.html</code>, <code>css/style.css</code>, <code>js/app.js</code> — browser interface</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">03 · Methodology</div>
+    <h2>Image analysis pipeline</h2>
+    <p class="flow">Validate → Resize → Grayscale / denoise → CLAHE → Edges &amp; threshold → Morphology → Contours → Candidate measurements</p>
+    <ol>
+      <li><strong>Validate and decode:</strong> Check the uploaded file and load it as an image or video.</li>
+      <li><strong>Resize:</strong> Set the analysis width to balance speed and detail.</li>
+      <li><strong>Reduce noise:</strong> Apply filtering while retaining useful boundaries.</li>
+      <li><strong>Improve contrast:</strong> CLAHE enhances local luminance variation.</li>
+      <li><strong>Extract image features:</strong> Canny edges and adaptive thresholding highlight boundaries and local dark regions.</li>
+      <li><strong>Clean masks:</strong> Morphological operations remove small noise and connect nearby regions.</li>
+      <li><strong>Measure candidates:</strong> Contours provide area, perimeter, circularity, solidity, aspect ratio and contrast.</li>
+      <li><strong>Classify and annotate:</strong> Geometry-based rules label regions as candidate potholes or cracks.</li>
+    </ol>
+    <div class="grid">
+      <div class="card"><h3>Candidate pothole</h3><p>Uses region solidity, circularity, aspect ratio and contrast relative to surrounding pavement.</p></div>
+      <div class="card"><h3>Candidate crack</h3><p>Uses elongation, circularity, solidity and skeleton characteristics to find narrow, extended regions.</p></div>
+    </div>
+    <p class="small">Pothole candidates use orange annotations; crack candidates use cyan annotations. These colours identify the algorithm's candidate category, not a confirmed defect type.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">04 · Scoring</div>
+    <h2>Relative severity and surface index</h2>
+    <p>Each region receives an estimated severity score from 0 to 100. The component scores are derived from image measurements and scaled by the processing implementation.</p>
+    <h3>Pothole severity</h3>
+    <div class="formula">Score = 0.35 × Relative area<br>+ 0.25 × Intensity contrast<br>+ 0.20 × Internal edge density<br>+ 0.20 × Irregularity</div>
+    <h3>Crack severity</h3>
+    <div class="formula">Score = 0.35 × Skeleton length<br>+ 0.25 × Estimated width<br>+ 0.20 × Crack density<br>+ 0.20 × Branching and spatial spread</div>
+    <h3>Severity bands</h3>
+    <table><thead><tr><th>Score</th><th>Label</th><th>Display</th></tr></thead>
+      <tbody><tr><td>0–34</td><td>Low</td><td>Green</td></tr><tr><td>35–64</td><td>Moderate</td><td>Amber</td></tr><tr><td>65–100</td><td>High</td><td>Red</td></tr></tbody>
+    </table>
+    <h3>Road Surface Damage Index (RSDI)</h3>
+    <div class="formula">RSDI = 0.50 × min(100, Damage area % × 4.0)<br>+ 0.50 × Mean candidate severity</div>
+    <p>Interpretation bands: Good (0–25), Fair (25–50), Poor (50–75), Critical (75–100). The index is a project-specific relative indicator, not an engineering standard.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">05 · Capabilities</div>
+    <h2>Application workflows</h2>
+    <div class="grid">
+      <div class="card"><h3>Photo analysis</h3><ul><li>Drag-and-drop upload and sample images</li><li>Original and annotated comparison</li><li>Candidate filters and measurement table</li><li>Intermediate processing stages</li><li>TXT, CSV and JSON export</li></ul></div>
+      <div class="card"><h3>Video analysis</h3><ul><li>Processes supported clips frame by frame</li><li>Configurable frame skipping</li><li>Timeline of candidates by frame</li><li>Annotated video output</li><li>Unique tracked candidate report</li></ul></div>
+      <div class="card"><h3>Live inspection</h3><ul><li>Browser camera or simulated demo feed</li><li>Live annotated frames and metrics</li><li>Active candidate tracking view</li><li>Snapshot and session report export</li></ul></div>
+      <div class="card"><h3>Inspection controls</h3><ul><li>Analysis target width</li><li>Balanced, high-sensitivity and conservative presets</li><li>Video frame-skip selection</li><li>Optional user-provided scale</li></ul></div>
+    </div>
+    <h3>Video deduplication</h3>
+    <p>Candidate regions are associated across nearby frames using centroid distance and bounding-box intersection-over-union. A track's median severity summarises its observations and helps reduce the influence of single-frame fluctuations.</p>
+    <p class="small">Documented defaults include a maximum centroid distance of 65 px, minimum IoU of 0.15 and a five-frame missed tolerance. These are implementation parameters, not universal tracking guarantees.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">06 · Calibration, validation &amp; limitations</div>
+    <h2>How to interpret results responsibly</h2>
+    <h3>Optional scale calibration</h3>
+    <p>A user-supplied centimetres-per-pixel value enables approximate area, length and width estimates. Accuracy depends on suitable calibration, camera angle, perspective, lens distortion and image capture conditions.</p>
+    <h3>Testing</h3>
+    <p>The project includes automated tests for validators, preprocessing, detection, severity, tracking and backend API behaviour. Run the tests from the project root:</p>
+    <code>python -m unittest discover -s tests</code>
+    <h3>Important limitations</h3>
+    <ul>
+      <li>Shadows, stains, patches, markings, manholes, gravel and reflections can resemble damage.</li>
+      <li>Low contrast, poor lighting, blur, camera angle and occlusion can hide genuine defects.</li>
+      <li>A single monocular 2D image cannot reliably determine depth.</li>
+      <li>Without valid calibration, physical dimensions are not dependable.</li>
+      <li>Classical image processing does not provide certified confidence or guaranteed accuracy.</li>
+    </ul>
+    <div class="callout warning"><strong>Operational recommendation:</strong> Use the application for preliminary screening and prioritisation only. Have a qualified person verify findings before maintenance decisions.</div>
+  </section>
+
+  <section class="section">
+    <div class="section-tag">07 · Demonstration</div>
+    <h2>Suggested presentation flow</h2>
+    <ol>
+      <li>Introduce the road inspection problem and project objective.</li>
+      <li>Explain the classical DIP approach and the no-deep-learning design.</li>
+      <li>Load a built-in photo sample and run analysis.</li>
+      <li>Review candidate counts, RSDI and severity table.</li>
+      <li>Show the original/annotated comparison and diagnostic stages.</li>
+      <li>Demonstrate video tracking and explain deduplication.</li>
+      <li>Show the live or simulated camera workflow.</li>
+      <li>Download a report and conclude with the limitations.</li>
+    </ol>
+    <h3>Run the website</h3>
+    <code>cd "D:\cgip project"<br>python run_website.py</code>
+    <p>Open <strong>http://127.0.0.1:8000</strong> in a browser. Keep the terminal open while the application is running.</p>
+    <h3>Potential future work</h3>
+    <ul>
+      <li>Geotagging and map-based inspection history</li>
+      <li>Batch processing and PDF inspection reports</li>
+      <li>Compare observations across inspection dates</li>
+      <li>Field validation against expert-labelled road surveys</li>
+      <li>Explore calibrated depth sensors or a hybrid DIP / ML evaluation</li>
+    </ul>
+    <div class="footer">Road Damage Detection &amp; Relative Severity Analysis · Presentation report</div>
+  </section>
+</body>
+</html>
